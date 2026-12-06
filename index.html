@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d1013">
 <title>我懶得帶電腦</title>
 <style>
-/* Layout: transport on top, spectrum as the main stage with a harmonic side rail, take timeline below. Single dark look so the spectrogram reads like a meter bridge. */
+/* Layout: transport on top, spectrum panel, take timeline (waveform + spectrogram) below. Colours below are the studio defaults; applyTheme() overrides them from THEMES. */
 :root{
   --bg:#0d1013; --panel:#151a1f; --panel2:#1c232a; --line:#28323b;
   --fg:#e7ecef; --muted:#8794a0;
@@ -79,7 +79,7 @@ label select,label input{color:var(--fg);font-size:14px}
 .seg button.on{background:var(--panel2);color:var(--fg)}
 #spec{width:100%;height:18vh;min-height:140px;display:block;border-radius:8px}
 .tlHead h3{margin:0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.12em}
-.timeline{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.timeline{display:flex;flex-direction:column;gap:8px}
 .tlHead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 #takes{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
 .take{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel2)}
@@ -90,7 +90,6 @@ label select,label input{color:var(--fg);font-size:14px}
 .tl{position:relative;border-radius:8px;overflow:hidden;background:var(--plot);touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
 #wave{width:100%;height:44px;display:block}
 #sgram{width:100%;height:calc(82vh - 330px);height:calc(82dvh - 330px);min-height:260px;display:block}
-details.settings{grid-column:1/-1}
 details.settings summary{cursor:pointer;color:var(--muted);padding:4px 0}
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;padding-top:8px}
 .sw{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px;border-radius:10px;text-align:left;font-size:13px}
@@ -271,9 +270,9 @@ function bandDb(db, f1, f2, binHz){
 }
 const fToX = (f,w) => Math.log(f/set.fmin)/Math.log(set.fmax/set.fmin)*w;
 const xToF = (x,w) => set.fmin*Math.pow(set.fmax/set.fmin, x/w);
-function noteOf(f){
-  const m=69+12*Math.log2(f/440), r=Math.round(m);
-  return { name: NOTE[((r%12)+12)%12] + (Math.floor(r/12)-1), cents: Math.round((m-r)*100) };
+function noteName(f){
+  const r=Math.round(69+12*Math.log2(f/440));
+  return NOTE[((r%12)+12)%12] + (Math.floor(r/12)-1);
 }
 const fmtHz = f => f>=1000 ? (f/1000).toFixed(f>=10000?1:2)+'k' : f.toFixed(f<100?1:0);
 function fmtT(t){ t=Math.max(0,t); const m=Math.floor(t/60), s=t-m*60; return m+':'+(s<10?'0':'')+s.toFixed(1); }
@@ -545,7 +544,6 @@ function findPeaks(db, sr, n){
   for (const p of c){ if (out.every(q=>Math.abs(1200*Math.log2(p.f/q.f))>70)) out.push(p); if (out.length>=8) break; }
   return out;
 }
-function levelNear(db, f, binHz){ const w=Math.max(binHz*1.5, f*0.015); return bandDb(db, f-w, f+w, binHz); }
 /* ---------- drawing ---------- */
 function prep(cv){
   const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
@@ -590,7 +588,7 @@ function drawSpec(db, sr, n, peaks, msg){
     const x=L+fToX(p.f,pw), y=Math.max(T+12, yOf(p.db));
     g.fillStyle=C.fg; g.beginPath(); g.arc(x,y,2.5,0,6.283); g.fill();
     if (placed.some(q=>Math.abs(q-x)<34)) continue; placed.push(x);
-    g.fillText(noteOf(p.f).name, Math.max(L+14,Math.min(L+pw-14,x)), y-5);
+    g.fillText(noteName(p.f),Math.max(L+14,Math.min(L+pw-14,x)), y-5);
   }
 }
 /* ---------- spectrogram of a take ---------- */
