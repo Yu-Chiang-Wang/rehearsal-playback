@@ -47,7 +47,7 @@ Remote：`https://github.com/Yu-Chiang-Wang/rehearsal-playback`。
 | 音訊圖 | `ensureCtx` 建立 AudioContext、播放用的 `playGain`，並從 Blob URL 載入 AudioWorklet（`WORKLET` 字串裡的 `rec-proc`）。沒有 AudioWorklet 時退回 `ScriptProcessor`。`openInput` 呼叫 `getUserMedia` 時會關掉回音消除、降噪和自動增益，並要求 2 聲道。`wireInput` 接錄音節點，`routeLive` 依聲道選擇（`0`、`1`、`mix`）把訊號接到 `AnalyserNode`。 |
 | 錄音 | `recPressed` → 倒數（`startCountdown`）→ `beginRec`。Worklet 每 4096 個樣本送一塊資料回來（`appendChunks`）。按停止時送 `'stop'`，worklet 把剩下的資料送完後回 `'done'`，再由 `finishTake` 組成 take。短於 0.2 秒的會丟掉。最多保留 `MAX_TAKES = 8` 段，只存在記憶體裡。 |
 | 播放 | 每次播放都新建一個 `AudioBufferSourceNode`（take 的 `AudioBuffer` 會快取在 `t.buf`）。循環用 `src.loop` / `loopStart` / `loopEnd`，選取段落存在 `S.region`。播放位置由 `pos()` 從 `ctx.currentTime` 算出。播放或錄音時會用 Wake Lock 讓螢幕保持開啟。 |
-| 分析 | `findPeaks` 找出最多 8 個峰值，用拋物線內插，並排除彼此相距不到 70 cents 的峰。`noteOf` 把頻率轉成音名。 |
+| 分析 | `findPeaks` 找出最多 8 個峰值，用拋物線內插，並排除彼此相距不到 70 cents 的峰。`noteName` 把頻率轉成音名。 |
 | 繪圖 | `prep(canvas)` 處理 devicePixelRatio。`drawSpec` 畫頻譜和音名標籤。`buildSpectrogram` 在離屏 canvas 上分段算整個 take 的時頻圖（每段約 14 ms，用 `setTimeout` 讓出主執行緒，並用 `sg.job` 取消舊工作）。`drawTimeline` 畫波形、時頻圖、選取段落和播放頭。錄音時改用 `liveColumn` 讓時頻圖即時捲動。 |
 | 主迴圈 | `frame()` 用 requestAnimationFrame 執行：更新音量表（含過載提示）和時鐘，算出頻譜後畫出來。停在 take 畫面又沒在播放時，用 `S.lastKey` 加上 `S.dirty` 略過重繪。 |
 | UI 與事件 | `updateUI`、`renderTakes`，各個控制項的 handler，時間軸上的 pointer 拖曳選取（拖超過 8 px 才算拖曳，選取段落長於 0.15 秒時才會成立，並自動開啟循環），快捷鍵（空白鍵播放／暫停，`R` 錄音）。 |
@@ -64,10 +64,3 @@ Remote：`https://github.com/Yu-Chiang-Wang/rehearsal-playback`。
 - 顏色一律用 CSS 變數或 `C.*`（目前的配色），不要寫死顏色值。新增配色時，`THEMES` 裡每個鍵都要補齊，包括 `wave` 和 `sg`。
 - 介面文字和設定區 `.notes` 裡的使用說明都用繁體中文，功能有改時記得一起更新說明。
 - 程式風格：精簡的單行寫法，`'use strict'`，用 `$ = id => document.getElementById(id)` 取元素，不用模組也不用 class（worklet 除外）。新程式碼請沿用這個風格。
-
-## 已知的殘留
-
-第一版有一個「泛音（harmonic）面板」，後來已經移除，但還留下一些東西，清理時可以順手拿掉：
-
-- `levelNear()` 和 `noteOf()` 回傳的 `cents` 沒有地方用到。
-- CSS 開頭的註解還寫著 harmonic side rail；`.timeline` 和 `details.settings` 上的 `grid-column` 是舊 grid 版面留下來的，現在已經沒有作用。
